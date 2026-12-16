@@ -1,1 +1,231 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guess the Body Parts!</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #eaf8f1;
+  color: #285f57;
+  text-align: center;
+  padding: 20px;
+}
+.game {
+  max-width: 650px;
+  margin: 20px auto;
+  padding: 25px;
+  background: white;
+  border-radius: 25px;
+  box-shadow: 0 4px 15px #b8d8ca;
+}
+h1 { color: #e58ca9; }
+.character { font-size: 65px; margin: 15px; }
+button {
+  border: 0;
+  border-radius: 15px;
+  padding: 14px 20px;
+  margin: 8px;
+  font-size: 17px;
+  cursor: pointer;
+  background: #d6e8fa;
+  color: #285f57;
+}
+.option {
+  display: block;
+  width: 90%;
+  max-width: 400px;
+  margin: 12px auto;
+  background: #f7c9d5;
+  font-weight: bold;
+}
+button:disabled { opacity: 0.65; }
+#feedback { font-size: 21px; font-weight: bold; }
+#score { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <h1>🌸 Guess the Body Parts! 🌸</h1>
+  <div class="character">🧒🏻👀👂👃</div>
+  <p>Listen carefully and choose the correct answer!</p>
+
+  <button id="start" onclick="startGame()">▶ START GAME</button>
+
+  <div id="playArea" hidden>
+    <p id="progress"></p>
+    <h2 id="question">Listen to the question!</h2>
+    <button onclick="playQuestion()">🔊 Listen Again</button>
+
+    <div id="options"></div>
+    <p id="feedback" aria-live="polite"></p>
+    <p id="score">⭐ Score: 0</p>
+    <button id="next" onclick="nextQuestion()" hidden>Next Question ➜</button>
+  </div>
+
+  <div id="result" hidden>
+    <h2>🎉 Well Done, Little Explorer!</h2>
+    <p id="finalScore"></p>
+    <button onclick="restartGame()">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    text: "Which body part do we use to hear sounds?",
+    options: ["Eyes", "Ears", "Nose", "Hands"],
+    answer: 1,
+    audio: "question 1.mp3"
+  },
+  {
+    text: "Which body part do we use to see?",
+    options: ["Eyes", "Ears", "Nose", "Mouth"],
+    answer: 0,
+    audio: "question 2.mp3"
+  },
+  {
+    text: "Which body part do we use to smell?",
+    options: ["Nose", "Mouth", "Eyes", "Ears"],
+    answer: 0,
+    audio: "question 3.mp3"
+  },
+  {
+    text: "Which body part do we use to taste food?",
+    options: ["Tongue", "Hands", "Feet", "Ears"],
+    answer: 0,
+    audio: "question 4.mp3"
+  },
+  {
+    text: "Which body parts do we use to walk?",
+    options: ["Legs", "Eyes", "Ears", "Nose"],
+    answer: 0,
+    audio: "question 5.mp3"
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+let audioPlayer = new Audio();
+
+function startGame() {
+  document.getElementById("start").hidden = true;
+  document.getElementById("playArea").hidden = false;
+  showQuestion();
+}
+
+function playQuestion() {
+  audioPlayer.pause();
+  audioPlayer.src = questions[current].audio;
+  audioPlayer.currentTime = 0;
+  audioPlayer.play();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = questions[current];
+
+  document.getElementById("progress").textContent =
+    "Question " + (current + 1) + " of 5";
+
+  document.getElementById("question").textContent = q.text;
+  document.getElementById("feedback").textContent = "";
+  document.getElementById("next").hidden = true;
+  document.getElementById("options").innerHTML = "";
+
+  q.options.forEach((option, index) => {
+    const button = document.createElement("button");
+    button.className = "option";
+    button.textContent = String.fromCharCode(65 + index) + ". " + option;
+    button.onclick = () => checkAnswer(index);
+    document.getElementById("options").appendChild(button);
+  });
+
+  document.getElementById("score").textContent = "⭐ Score: " + score;
+  playQuestion();
+}
+
+function checkAnswer(choice) {
+  if (answered) return;
+  answered = true;
+  audioPlayer.pause();
+
+  const correct = questions[current].answer;
+  const buttons = document.querySelectorAll(".option");
+
+  buttons.forEach(button => button.disabled = true);
+
+  if (choice === correct) {
+    score++;
+    document.getElementById("feedback").textContent =
+      "👏 Correct! Well done!";
+    speak("Correct! Well done!");
+
+    playClap();
+  } else {
+    document.getElementById("feedback").textContent =
+      "Good try! The correct answer is " +
+      questions[current].options[correct] + ".";
+    speak("Good try! Let's learn together.");
+  }
+
+  document.getElementById("score").textContent = "⭐ Score: " + score;
+  document.getElementById("next").hidden = false;
+  document.getElementById("next").textContent =
+    current === 4 ? "See My Score 🎉" : "Next Question ➜";
+}
+
+function speak(message) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const voice = new SpeechSynthesisUtterance(message);
+  voice.lang = "en-US";
+  voice.rate = 0.85;
+  speechSynthesis.speak(voice);
+}
+
+function playClap() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.13, 0.26].forEach(delay => {
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.09, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 1300);
+      }
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = buffer;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(ctx.currentTime + delay);
+    });
+  } catch (e) {}
+}
+
+function nextQuestion() {
+  current++;
+  if (current < questions.length) {
+    showQuestion();
+  } else {
+    document.getElementById("playArea").hidden = true;
+    document.getElementById("result").hidden = false;
+    document.getElementById("finalScore").textContent =
+      "You got " + score + " out of 5 stars! ⭐";
+  }
+}
+
+function restartGame() {
+  current = 0;
+  score = 0;
+  document.getElementById("result").hidden = true;
+  document.getElementById("playArea").hidden = false;
+  showQuestion();
+}
+</script>
+</body>
+</html>
